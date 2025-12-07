@@ -1,6 +1,8 @@
 package com.bolt.parking.model;
 
 import com.bolt.parking.service.PaymentService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -9,6 +11,7 @@ import java.util.List;
 @Component
 public class ParkingLot {
     static final int SPOT_NUM = 100;
+    private static final Logger log = LoggerFactory.getLogger(ParkingLot.class);
     private final List<ParkingSpot> parkingSpots;
     private final List<ParkingTicket> activeTickets;
 
@@ -32,7 +35,7 @@ public class ParkingLot {
 
     public ParkingSpot getFreeSpot(VehicleType vehicleType){
         return parkingSpots.stream()
-                .filter(pr -> pr.getVehicleType().equals(vehicleType))
+                .filter(pr -> pr.getVehicleType().equals(vehicleType) && pr.getStatus().equals(ParkingSpot.SpotStatus.EMPTY))
                 .findFirst()
                 .orElse(null);
     }
@@ -45,7 +48,7 @@ public class ParkingLot {
     }
 
     public ParkingTicket getActiveTicketById(String ticketId){
-        return activeTickets.stream()
+        return new ArrayList<>(activeTickets).stream()
                 .filter(at -> at.getId().equals(ticketId))
                 .findFirst()
                 .orElse(null);
@@ -70,6 +73,7 @@ public class ParkingLot {
         ParkingSpot spot = getFreeSpot(vehicleType);
         if (spot == null)
             return null;
+        log.info("Parking spot found for Vehicle [{}]", vehicleType);
         spot.setStatus(ParkingSpot.SpotStatus.BOOKED);
         ParkingTicket ticket = new ParkingTicket(spot.getId());
         activeTickets.add(ticket);
@@ -78,8 +82,11 @@ public class ParkingLot {
 
     public double calculateFee(ParkingTicket ticket){
         ParkingSpot spot = getParkingSpot(ticket.getParkingSpotId());
-        if (spot!= null)
-             paymentService.calculateFee(ticket, spot.getVehicleType());
+        if (spot!= null){
+             log.info("Found your parking spot [{}]", spot.getId());
+             return paymentService.calculateFee(ticket, spot.getVehicleType());
+        }
+        log.info("Don't see your parking spot for [{}]", ticket.getId());
         return -1;
     }
 }

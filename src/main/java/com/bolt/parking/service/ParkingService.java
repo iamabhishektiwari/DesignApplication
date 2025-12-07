@@ -6,13 +6,18 @@ import com.bolt.parking.dto.UnParkRequestDTO;
 import com.bolt.parking.model.ParkingLot;
 import com.bolt.parking.model.ParkingSpot;
 import com.bolt.parking.model.ParkingTicket;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
 
+@Slf4j
 @Service
 public class ParkingService {
+    private static final Logger log = LoggerFactory.getLogger(ParkingService.class);
     private final ParkingLot parkingLot;
     private final ResponseDTO empty;
 
@@ -28,6 +33,8 @@ public class ParkingService {
         ParkingTicket ticket = parkingLot.createParkingTicket(requestDTO.vehicleType());
         if (ticket == null)
             return empty;
+
+        log.info("Vehicle [{}] is parked ticketId [{}]", requestDTO.vehicleType(), ticket.getId());
         return new ResponseDTO(ticket.getId(),
                 ticket.getParkingSpotId(),
                 requestDTO.vehicleType(),
